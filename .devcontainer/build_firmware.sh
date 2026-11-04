@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build Pico firmware with robot/lib frozen in.
-# On first boot the firmware writes main.py and config.py to the Pico (never overwrites).
+# On first boot the firmware writes every robot/*.py (main.py, config.py, the
+# calibration and test scripts) to the Pico (never overwrites).
 # Usage: .devcontainer/build_firmware.sh [--clean]
 set -euo pipefail
 
@@ -25,10 +26,10 @@ git -C "$PORT" checkout -- modules
 git -C "$PORT" clean -fdxq -- modules
 cp "$ROOT"/robot/lib/*.py "$MODULES/"
 
-python3 - "$ROOT/robot/main.py" "$ROOT/robot/config.py" >>"$MODULES/_boot.py" <<'EOF'
-import sys
+python3 - "$ROOT"/robot/*.py >>"$MODULES/_boot.py" <<'EOF'
+import os, sys
 
-files = {"main.py": open(sys.argv[1]).read(), "config.py": open(sys.argv[2]).read()}
+files = {os.path.basename(p): open(p).read() for p in sys.argv[1:]}
 print("""
 # Robot: write the editable files on first boot, never overwrite.
 for _name, _text in %r.items():

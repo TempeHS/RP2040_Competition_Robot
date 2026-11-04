@@ -2,7 +2,7 @@
 
 from machine import I2C, Pin, PWM
 
-import config
+import hardware
 from servo import Servo
 from vl53l0x import VL53L0X
 from ssd1306 import SSD1306
@@ -17,8 +17,8 @@ def _pulse(stop_us, speed, reversed_):
     if speed == 0:
         return stop_us
     offset = (
-        config.SERVO_DEADBAND_US
-        + abs(speed) * (config.SERVO_RANGE_US - config.SERVO_DEADBAND_US) / 100
+        hardware.SERVO_DEADBAND_US
+        + abs(speed) * (hardware.SERVO_RANGE_US - hardware.SERVO_DEADBAND_US) / 100
     )
     return stop_us + offset if speed > 0 else stop_us - offset
 
@@ -28,27 +28,28 @@ class Robot:
 
     def __init__(self):
         self.left = Servo(
-            PWM(Pin(config.LEFT_SERVO_PIN)), dead_zone_us=config.LEFT_STOP_US
+            PWM(Pin(hardware.LEFT_SERVO_PIN)), dead_zone_us=hardware.LEFT_STOP_US
         )
         self.right = Servo(
-            PWM(Pin(config.RIGHT_SERVO_PIN)), dead_zone_us=config.RIGHT_STOP_US
+            PWM(Pin(hardware.RIGHT_SERVO_PIN)), dead_zone_us=hardware.RIGHT_STOP_US
         )
         self.stop()
         self.buses = [
             I2C(
                 0,
-                sda=Pin(config.I2C0_PINS[0]),
-                scl=Pin(config.I2C0_PINS[1]),
-                freq=config.I2C_FREQ,
+                sda=Pin(hardware.I2C0_PINS[0]),
+                scl=Pin(hardware.I2C0_PINS[1]),
+                freq=hardware.I2C_FREQ,
             ),
             I2C(
                 1,
-                sda=Pin(config.I2C1_PINS[0]),
-                scl=Pin(config.I2C1_PINS[1]),
-                freq=config.I2C_FREQ,
+                sda=Pin(hardware.I2C1_PINS[0]),
+                scl=Pin(hardware.I2C1_PINS[1]),
+                freq=hardware.I2C_FREQ,
             ),
         ]
         self._devices = {}
+        self._led = Pin(hardware.LED_PIN, Pin.OUT, value=0)
 
     def _device(self, name, cls, bus):
         if name not in self._devices:
@@ -56,31 +57,38 @@ class Robot:
         return self._devices[name]
 
     def drive(self, left, right):
-        self.left.set_duty(_pulse(config.LEFT_STOP_US, left, config.LEFT_REVERSED))
-        self.right.set_duty(_pulse(config.RIGHT_STOP_US, right, config.RIGHT_REVERSED))
+        self.left.set_duty(_pulse(hardware.LEFT_STOP_US, left, hardware.LEFT_REVERSED))
+        self.right.set_duty(
+            _pulse(hardware.RIGHT_STOP_US, right, hardware.RIGHT_REVERSED)
+        )
 
     def stop(self):
         self.left.stop()
         self.right.stop()
 
     def front_mm(self):
-        return self._device("front", VL53L0X, config.FRONT_TOF_BUS).read()
+        return self._device("front", VL53L0X, hardware.FRONT_TOF_BUS).read()
 
     def side_mm(self):
-        return self._device("side", VL53L0X, config.SIDE_TOF_BUS).read()
+        return self._device("side", VL53L0X, hardware.SIDE_TOF_BUS).read()
 
     def gyro_dps(self):
-        return config.GYRO_SIGN * self._device("gyro", LSM6DS3, config.GYRO_BUS).read()
+        gyro = self._device("gyro", LSM6DS3, hardware.GYRO_BUS)
+        return hardware.GYRO_SIGN * hardware.GYRO_SCALE * gyro.read()
 
     def colour(self):
         """Raw (red, green, blue, white) counts."""
-        return self._device("colour", VEML6040, config.COLOUR_BUS).read()
+        return self._device("colour", VEML6040, hardware.COLOUR_BUS).read()
 
-    def show(self, *lines):
+    def show(self, *lines, invert=False):
         """Up to 6 lines of 8 characters (4 or fewer get wider spacing)."""
-        oled = self._device("oled", SSD1306, config.OLED_BUS)
+        oled = self._device("oled", SSD1306, hardware.OLED_BUS)
         pitch = 12 if len(lines) <= 4 else 8
-        oled.fill(0)
+        oled.fill(1 if invert else 0)
         for row, line in enumerate(lines[:6]):
-            oled.text(str(line)[:8], 0, row * pitch)
+            oled.text(str(line)[:8], 0, row * pitch, 0 if invert else 1)
         oled.show()
+
+    def light(self, on):
+        """The Pico's on-board LED."""
+        self._led.value(1 if on else 0)
