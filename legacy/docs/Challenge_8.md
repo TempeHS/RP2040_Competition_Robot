@@ -105,7 +105,7 @@ Colour settings must come from the fitted sensor at its working height and light
 
 ## Tuning Guide
 
-1. Record raw floor and marker counts using the `sensors` check in the [real-world diagnostic](https://github.com/TempeHS/AIDriver_MicroPython_Challanges/blob/main/project/real_world_check.py). Keep sensor height and lighting consistent.
+1. Record raw floor and marker counts using the `sensors` check in the real-world diagnostic. Keep sensor height and lighting consistent.
 2. Keep `color_min_clear` below the dimmest red/green marker, with some margin. Do not assume markers are brighter than the normal floor: the recorded white floor was much brighter than both.
 3. Calculate red and green fractions using `R+G+B`, not the clear channel. Choose each threshold above the other surfaces' fractions and below its target marker's fraction. Lowering a ratio makes that colour easier to detect and can increase false positives.
 4. Set `color_silver_clear` above the brightest normal-floor reading and below the dimmest silver reading. Check ratios as well, because silver must not classify as red or green. If the readings overlap, improve lighting or sensor placement and measure again.

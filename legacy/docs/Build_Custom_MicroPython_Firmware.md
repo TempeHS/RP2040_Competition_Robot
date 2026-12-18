@@ -38,7 +38,7 @@ The script automatically:
 
 ### **Frozen Modules (Fast Loading):**
 
-- The [AIDriver package](https://github.com/TempeHS/AIDriver_MicroPython_Challanges/blob/main/project/lib/aidriver/__init__.py), peripheral modules and [config checker](../project/lib/config_check.py) are frozen into firmware.
+- The [AIDriver package](https://github.com/TempeHS/AIDriver_MicroPython_Challanges/blob/main/project/lib/aidriver.py), peripheral modules and [config checker](../project/lib/config_check.py) are frozen into firmware.
 - The build generates `robot_recovery` with bundled main/config defaults. Neither editable file is imported as a frozen module.
 
 **Benefits:** Instant loading, memory efficient, cannot be accidentally corrupted
